@@ -66,7 +66,13 @@ export function PaymentView() {
       const data = await response.json().catch(() => ({ ok: false, error: "PAYMENT_START_FAILED" }));
       if (!data?.ok || !data?.checkoutUrl) {
         setPhase("form");
-        setError(t?.("paymentStartFailed") || "Could not start the payment. Please try again.");
+        // Surface the actual server-side reason to the customer instead of
+        // the generic "Could not start" so real causes (missing key, wrong
+        // currency, upstream downtime) are visible without digging into logs.
+        const generic = t?.("paymentStartFailed") || "Could not start the payment. Please try again.";
+        const reason = data?.message || data?.error;
+        setError(reason ? `${generic} (${reason})` : generic);
+        console.error("[checkout/pay] non-ok response", data);
         return;
       }
       // Clear local draft BEFORE redirect so a browser back-button lands on an

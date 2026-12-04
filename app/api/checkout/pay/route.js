@@ -44,6 +44,12 @@ export async function POST(request) {
       });
     } catch (error) {
       if (error instanceof NimbusApiError) {
+        console.error("[checkout/pay] nimbus api error", {
+          code: error.code,
+          status: error.status,
+          message: error.message,
+          orderId: order.id,
+        });
         return Response.json(
           { ok: false, error: error.code, message: error.message, orderId: order.id },
           { status: 502 },
@@ -52,6 +58,18 @@ export async function POST(request) {
       throw error;
     }
   } catch (error) {
-    return authResponse(error);
+    // Log the actual stack so the Vercel/Render/Netlify logs tell us what
+    // broke rather than returning an opaque 500 to the browser.
+    console.error("[checkout/pay] fatal", error);
+    const authResp = authResponse(error);
+    if (authResp) return authResp;
+    return Response.json(
+      {
+        ok: false,
+        error: "CHECKOUT_PAY_FAILED",
+        message: error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 },
+    );
   }
 }
