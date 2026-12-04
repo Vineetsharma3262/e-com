@@ -7,8 +7,6 @@ import { getNimbusOrder } from "@/lib/nimbus";
  * `awaiting_payment` but Nimbus already marked the gateway order as paid
  * (webhook delayed), we reconcile here so the UX unblocks within one poll.
  */
-export const dynamic = "force-dynamic";
-
 export async function GET(_request, { params }) {
   try {
     const user = await currentUser();

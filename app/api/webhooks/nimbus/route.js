@@ -10,8 +10,6 @@ import { verifyNimbusWebhook } from "@/lib/nimbus";
  * transient error. Downstream processing errors return 5xx so the retry
  * schedule (1/2/5/10/30/60 min, 24h window) recovers us.
  */
-export const dynamic = "force-dynamic";
-
 export async function POST(request) {
   const rawBody = await request.text();
   const signatureHeader = request.headers.get("PayCo-Signature") || request.headers.get("payco-signature");
