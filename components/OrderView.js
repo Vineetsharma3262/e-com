@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { BadgeCheck, ChevronRight } from "lucide-react";
+import { BadgeCheck, ChevronRight, Clock, XCircle } from "lucide-react";
 import { useShop } from "@/components/ShopProvider";
 import { useRequireUser } from "@/components/useRequireUser";
 import { formatINR } from "@/lib/site";
@@ -46,15 +46,18 @@ export function OrderView() {
         </ol>
       </nav>
       <div className="mt-8 rounded-3xl border border-line bg-card p-6 sm:p-8">
-        <BadgeCheck className="h-10 w-10 text-accent" />
-        <h1 className="mt-3 font-serif text-4xl font-semibold">{t("orderPlaced")}</h1>
-        <p className="mt-2 text-muted">{t("orderThanks")}</p>
+        <PaymentStatusHeader order={order} t={t} />
         <p className="mt-4 text-sm font-semibold">
           {t("orderId")}: {order.id}
         </p>
         <p className="mt-1 text-sm text-muted">
           {t("paymentLabel")}: {order.payment === "cod" ? t("codPaid") : t("onlinePaid")}
         </p>
+        {order.payment === "online" && order.paymentStatus === "paid" && order.utr ? (
+          <p className="mt-1 text-sm text-muted">
+            UTR: <span className="font-mono text-ink">{order.utr}</span>
+          </p>
+        ) : null}
         <ul className="mt-6 divide-y divide-line border-y border-line">
           {order.items.map((item) => (
             <li key={`${item.slug}-${item.size}`} className="flex items-center gap-3 py-3">
@@ -108,5 +111,49 @@ export function OrderView() {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Status banner at the top of the order page. Online orders can be in one of
+ * three states: `awaiting_payment` (the webhook has not landed yet),
+ * `paid` (bank confirmation received), or `failed`. COD orders skip the
+ * gateway entirely and always render as "placed".
+ */
+function PaymentStatusHeader({ order, t }) {
+  if (order.payment === "cod" || order.paymentStatus === "paid") {
+    return (
+      <>
+        <BadgeCheck className="h-10 w-10 text-accent" />
+        <h1 className="mt-3 font-serif text-4xl font-semibold">{t("orderPlaced")}</h1>
+        <p className="mt-2 text-muted">{t("orderThanks")}</p>
+      </>
+    );
+  }
+  if (order.paymentStatus === "failed") {
+    return (
+      <>
+        <XCircle className="h-10 w-10 text-red-500" />
+        <h1 className="mt-3 font-serif text-4xl font-semibold">
+          {t?.("paymentFailed") || "Payment failed"}
+        </h1>
+        <p className="mt-2 text-muted">
+          {t?.("paymentFailedHint") ||
+            "Your bank did not confirm this payment. No money was debited. You can try again from the cart."}
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <Clock className="h-10 w-10 text-muted" />
+      <h1 className="mt-3 font-serif text-4xl font-semibold">
+        {t?.("awaitingPayment") || "Awaiting payment"}
+      </h1>
+      <p className="mt-2 text-muted">
+        {t?.("awaitingPaymentHint") ||
+          "Waiting for your bank's UPI confirmation. We'll update this page as soon as it arrives."}
+      </p>
+    </>
   );
 }

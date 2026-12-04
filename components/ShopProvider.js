@@ -242,6 +242,7 @@ export function ShopProvider({ children }) {
     removeAddress,
     setDefaultAddress,
     placeOrder,
+    refreshOrders: refreshAccount,
     toast,
   };
 
